@@ -173,36 +173,8 @@ AI가 틀리는 경우도 있다. 조용한 오류 1건(분기 청구서를 연�
 
 ## 🏗 시스템 아키텍처
 
-```mermaid
-flowchart LR
-  user([사용자]) --> FE
+<img width="3040" height="1975" alt="GPU_전체_시스템_아키텍처_v7_AWS" src="https://github.com/user-attachments/assets/1cf49387-380d-46ca-86f9-5409003069c9" />
 
-  subgraph FE_[GPUAU/FE]
-    FE[nginx<br/>Vue 앱 · 기존 화면]
-  end
-
-  subgraph BE_[GPUAU/BE]
-    BE[Spring Boot<br/>시장 데이터 · 원가 공식 · 시뮬레이션]
-  end
-
-  subgraph AI_[GPUAU/AI]
-    CA[cost-agent<br/>원가 검토 에이전트]
-    QA[query-agent<br/>가격 질의 에이전트]
-    AF[airflow] --> COL[collector]
-  end
-
-  FE -->|/api/v1| BE
-  FE -->|/agent| CA
-  FE -->|/query · SSE| QA
-  CA -->|원가 계산 API| BE
-  CA -.->|가린 사본만| LLM[[OpenAI 호환 LLM]]
-  QA -.-> LLM
-  COL -->|공개 가격 · 환율| DB[(PostgreSQL<br/>RDS)]
-  BE --> DB
-  QA -->|읽기 전용 뷰| DB
-  SRC[사업자 가격 페이지·API] --> COL
-  EXIM[한국수출입은행 API] --> COL
-```
 
 - 모든 서비스는 컨테이너 이미지로 만들어 AWS EKS(`u1-3` 네임스페이스)에 배포한다. `main`에 머지하면 GitHub Actions가 ECR에 이미지를 올리고 매니페스트를 적용한다.
 - cost-agent는 DB를 직접 보지 않고 BE API만 부른다. query-agent는 LLM이 만든 SQL을 검증한 뒤 조회용 뷰에만 실행한다.
