@@ -1,12 +1,24 @@
-# GPU 사업 원가 검토 및 프라이싱 에이전트 플랫폼 (GPUAU) (초안 - 목요일 수정)
+# GPU 사업 원가 검토 및 프라이싱 에이전트 플랫폼 (GPUAU)
+
+![Java](https://img.shields.io/badge/Java_17-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.3-6DB33F?logo=springboot&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.11+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langchain&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue_3-4FC08D?logo=vuedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Airflow](https://img.shields.io/badge/Airflow-017CEE?logo=apacheairflow&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/EKS-326CE5?logo=kubernetes&logoColor=white)
 
 ## Summary
 
 **GPUAU**는 데이터센터 GPU 서비스의 원가 산정과 시간당 목표 판매가 검토를 지원하는 사내 B2B 플랫폼이다. 구매·인프라운영·시설운영·재무회계·관리회계·영업·자금·사업기획 8개 부서가 제출한 PDF·엑셀 문서를 읽어 원가 기준표를 채우고, 부서 간 수치 충돌과 원가 왜곡(1회성 비용의 월 비용화, 분기·월 혼동, 부가세 포함 등)을 찾아 담당자에게 묻는다. 확정된 값은 BE의 단일 원가 공식으로 계산해 시간당 원가와 목표 판매가를 내고, 결재용 검토 보고서를 만든다.
 
+이 판단에 필요한 **시장 기준**도 함께 제공한다. AWS·Azure·Oracle·Nebius 등 7개 사업자의 GPU 공개 가격을 매일 수집해 출처와 함께 쌓고, 조건이 같은 가격끼리 비교하는 대시보드와 자연어로 가격을 묻는 질의 에이전트(Pricing Copilot)를 만들었다. 원가·후보 판매가·IRR·몬테카를로 시뮬레이션으로 제안가가 시장에서 어디쯤인지 확인할 수 있다.
+
 핵심 설계 원칙은 **"AI가 틀리지 않는다"가 아니라 "틀릴 때는 반드시 사람에게 보인다"** 이다. 주 지표는 **조용한 오류(silent error) 0건**이다. 원가가 1% 넘게 틀렸는데 경고나 확인 요청 없이 통과하면 조용한 오류로 센다. 이를 위해 규칙 기반 교차 확인, 해석 확인 카드, 외부 LLM 전송 전 민감정보 마스킹, 보고서 출력 전 자동 검증을 묶었다.
 
-- **저장소**: [`GPUAU/AI`](https://github.com/GPUAU/AI) (원가 검토 에이전트·조회 에이전트·가격 수집) · [`GPUAU/BE`](https://github.com/GPUAU/BE) (원가 공식·시장 데이터·환율 API) · [`GPUAU/FE`](https://github.com/GPUAU/FE) (분할 워크벤치 UI)
+- **저장소**: [`GPUAU/AI`](https://github.com/GPUAU/AI) (원가 검토 에이전트·질의 에이전트·가격 수집) · [`GPUAU/BE`](https://github.com/GPUAU/BE) (원가 공식·시장 데이터·환율 API) · [`GPUAU/FE`](https://github.com/GPUAU/FE) (가격 비교·원가 검토 화면)
 - **입력 문서**: 8개 부서 문서 묶음 (장비 견적, GPU 구성·공급 용량, 월 시설비, 감가상각, 사내비, 가동률, 환율, 목표 마진). 청구서 한 장만 올려도 된다
 - **산출물**: 원가 기준표(칸마다 출처 문서·쪽·행), 오류·충돌 확인 카드, 시간당 원가·목표 판매가(KRW/USD), 결재용 검토 보고서(HTML·PDF·엑셀)
 - **현재 평가 결과**: 평가셋 21개 기준 정상 문서 칸 정확도 100%, 오류 탐지 12/13, 헛경보 0, 마스킹 누출 0. 조용한 오류 1건(분기 청구서를 연간으로 오판)을 찾아 수정 대상으로 등록 — 자세한 내용은 [평가](#평가셋과-자동-채점) 참고
@@ -25,14 +37,66 @@ GPU 클라우드·데이터센터 사업의 원가 검토에서는 견적서, �
 
 ---
 
+## 주요 기능
+
+| 기능 | 설명 | 담당 저장소 |
+|---|---|---|
+| **GPU 공개 가격 수집** | 7개 사업자(AWS·Azure·Oracle·Nebius·Verda·Scaleway·Hyperstack) 가격과 환율을 매일 수집해 USD/KRW·GPU 1장·1시간 기준으로 환산하고 출처 원문을 남긴다 | AI (`collector`, `airflow`) |
+| **가격 비교 대시보드** | 같은 리전·구성·계약 조건끼리 대표가 비교, 사업자 비교, 약정 할인율, 가격 이력·변화 추적 | FE · BE |
+| **Pricing Copilot (가격 질의 에이전트)** | "미국 H100 온디맨드 최저가"처럼 물으면 질문을 SQL로 바꿔 조회하고, 출처·수집 시각과 함께 답한다. 후속 질문으로 조건을 이어 간다 | AI (`query-agent`) · FE |
+| **원가 검토 에이전트** | 8개 부서 문서·청구서를 읽어 원가 기준표를 채우고, 충돌·왜곡을 확인 카드로 묻는다. 외부 LLM에는 가린 사본만 보낸다 | AI (`cost-agent`) · FE |
+| **원가·판매가 계산** | 확정된 값으로 시간당 원가와 목표 판매가(KRW/USD)를 단일 공식으로 계산한다 | BE |
+| **사업성·시뮬레이션** | 현금흐름·IRR·목표 판매가, 가동률별 민감도·히트맵, 몬테카를로 12개월 가격 범위 | BE · FE |
+| **결재용 보고서** | 계산 과정·출처·리스크가 실린 보고서(HTML·PDF·엑셀). 내보내기 전에 숫자가 계산 결과와 맞는지 코드가 다시 확인한다 | AI (`cost-agent`) |
+
+---
+
+## 시스템 아키텍처
+
+```mermaid
+flowchart LR
+  user([사용자]) --> FE
+
+  subgraph FE_[GPUAU/FE]
+    FE[nginx<br/>Vue 앱 · 기존 화면]
+  end
+
+  subgraph BE_[GPUAU/BE]
+    BE[Spring Boot<br/>시장 데이터 · 원가 공식 · 시뮬레이션]
+  end
+
+  subgraph AI_[GPUAU/AI]
+    CA[cost-agent<br/>원가 검토 에이전트]
+    QA[query-agent<br/>가격 질의 에이전트]
+    AF[airflow] --> COL[collector]
+  end
+
+  FE -->|/api/v1| BE
+  FE -->|/agent| CA
+  FE -->|/query · SSE| QA
+  CA -->|원가 계산 API| BE
+  CA -.->|가린 사본만| LLM[[OpenAI 호환 LLM]]
+  QA -.-> LLM
+  COL -->|공개 가격 · 환율| DB[(PostgreSQL<br/>RDS)]
+  BE --> DB
+  QA -->|읽기 전용 뷰| DB
+  SRC[사업자 가격 페이지·API] --> COL
+  EXIM[한국수출입은행 API] --> COL
+```
+
+- 모든 서비스는 컨테이너 이미지로 만들어 AWS EKS(`u1-3` 네임스페이스)에 배포한다. `main`에 머지하면 GitHub Actions가 ECR에 이미지를 올리고 매니페스트를 적용한다.
+- cost-agent는 DB를 직접 보지 않고 BE API만 부른다. query-agent는 LLM이 만든 SQL을 검증한 뒤 조회용 뷰에만 실행한다.
+
+---
+
 ## 구성
 
 | 구분 | 저장소 | 역할 | 기술 |
 |---|---|---|---|
-| **AI** | `GPUAU/AI` | `cost-agent`: 문서 읽기(pdfplumber, 서버 안 OCR), 청구서 줄 분류·기준표 추출, 충돌·교차 확인, 마스킹, 세션(LangGraph), 승인 검토·보고서·자동 검증, 평가셋 채점 · `query-agent`: 자연어 질문 → 템플릿 RAG + SQL 검증 → 시장 데이터 조회 · `collector`·`airflow`: 사업자 공개 가격 수집 | Python 3.11, FastAPI, LangGraph, pdfplumber, RapidOCR(PP-OCRv5, onnxruntime CPU), OpenAI 호환 API, LangSmith(선택, 가린 데이터만), pgvector, pglast |
-| **BE** | `GPUAU/BE` | 원가·판매가 단일 계산 공식(`/api/v1/cost-simulations`), 시장 공개가격·카탈로그, 환율(한국수출입은행), 몬테카를로 시뮬레이션 API | Java 17, Spring Boot 3.3, PostgreSQL, Gradle |
-| **FE** | `GPUAU/FE` | 문서 업로드, 진행 상황, 확인 카드, 기준표·충돌 검토, 보고서 미리보기, 시장 가격·조회 에이전트 패널 | HTML·JavaScript(프레임워크 없음), Chart.js, nginx |
-| **배포** | 각 저장소 | GitHub Actions → 컨테이너 이미지 → Kubernetes(EKS) | Docker, Kubernetes |
+| **AI** | [`GPUAU/AI`](https://github.com/GPUAU/AI) | `cost-agent`: 문서 읽기(pdfplumber, 서버 안 OCR), 청구서 줄 분류·기준표 추출, 충돌·교차 확인, 마스킹, 세션(LangGraph), 승인 검토·보고서·자동 검증 · `query-agent`: 자연어 질문 → 템플릿 RAG + SQL 검증 → 시장 데이터 조회 · `collector`·`airflow`: 사업자 공개 가격·환율 수집 | Python 3.11(cost-agent)·3.12(그 외), FastAPI, LangGraph, MCP, pdfplumber, RapidOCR(PP-OCRv5, onnxruntime CPU), OpenAI 호환 API, LangSmith(선택, 가린 데이터만), pgvector, pglast, Apache Airflow 3 |
+| **BE** | [`GPUAU/BE`](https://github.com/GPUAU/BE) | 원가·판매가 단일 계산 공식(`/api/v1/cost-simulations`), 시장 공개가격·카탈로그·이력, 환율(한국수출입은행), IRR·몬테카를로 시뮬레이션 API | Java 17, Spring Boot 3.3, PostgreSQL, Gradle |
+| **FE** | [`GPUAU/FE`](https://github.com/GPUAU/FE) | 가격 대시보드·비교, Pricing Copilot, 문서 업로드·확인 카드·기준표 검토, 보고서 미리보기, 시뮬레이션 | Vue 3 + Vite(기존 HTML·JavaScript 화면에서 이전 중), Chart.js, nginx |
+| **배포** | 각 저장소 | GitHub Actions → ECR 이미지 → Kubernetes(EKS), Prometheus 지표 | Docker, Kubernetes |
 
 ### 검토 대상 부서 문서 (1묶음 기준)
 
@@ -53,6 +117,8 @@ GPU 클라우드·데이터센터 사업의 원가 검토에서는 견적서, �
 
 ## 파일 구조 (주요 부분)
 
+각 저장소의 README에 폴더·파일별 상세 구조가 있다.
+
 ```text
 GPUAU/
 ├── AI/
@@ -67,27 +133,26 @@ GPUAU/
 │   │   │   ├── sheetmerge.py           # 기준표 합치기, 부서 간 충돌, 교차 확인
 │   │   │   ├── privacy.py              # 숫자·회사명·견적번호·사업장 마스킹
 │   │   │   └── agent/                  # graph.py(LangGraph) · orchestrator.py · approval.py · verify.py · polish.py · report_html.py
-│   │   ├── scripts/
-│   │   │   ├── verify_bundles.py       # 부서 묶음 A(정상)·B(오류) 채점
-│   │   │   ├── score_detailed_samples.py   # 청구서 줄 분류·연간 원가 채점
-│   │   │   ├── make_eval_sets.py       # 평가셋 21개 생성 (feat/eval-sets)
-│   │   │   └── scorecard.py            # 평가셋 채점표 + 기록 (feat/eval-sets)
+│   │   ├── scripts/                    # 샘플 생성, 부서 묶음·청구서 채점
 │   │   ├── samples-*/                  # 샘플 문서와 정답지
-│   │   ├── samples-eval/               # 평가셋 21개 (feat/eval-sets)
-│   │   ├── eval-records/               # 채점 기록 (feat/eval-sets)
 │   │   ├── tests/
-│   │   ├── k8s/ · Dockerfile · pyproject.toml
-│   ├── query-agent/                    # 시장 데이터 조회 에이전트
-│   ├── collector/ · airflow/           # 공개 가격 수집
-│   └── docs/
+│   │   └── k8s/ · Dockerfile · pyproject.toml
+│   ├── query-agent/                    # 가격 질의 에이전트 (text-to-SQL, MCP, 평가)
+│   ├── collector/                      # 공개 가격·환율 수집, ERD 스키마(DDL·seed) 소유
+│   ├── airflow/                        # 수집 일정·재시도·Slack 알림
+│   ├── docs/                           # ERD, 수집 원천, query-agent 설계·평가
+│   └── docker-compose.yml              # 로컬 PostgreSQL 18 + pgvector
 ├── BE/
-│   ├── src/                            # Spring Boot (원가 계산, 시장 데이터, 환율, 몬테카를로)
-│   ├── k8s/ · Dockerfile · build.gradle
+│   ├── src/main/java/com/gpumarket/
+│   │   ├── domain/                     # catalog · market · exchange · simulation · collection · agent
+│   │   └── global/                     # 공통 응답·예외·보안
+│   ├── scripts/ · k8s/ · Dockerfile · build.gradle
 └── FE/
-    ├── docker_erd_20261117/app/web/static/   # 화면 (HTML·JS·CSS)
+    ├── web/                            # Vue 3 + Vite 앱 (/app/)
+    ├── docker_erd_20261117/app/web/static/   # 기존 화면 (HTML·JS·CSS, Vue로 이전 중)
     ├── tests/                          # node --test
-    ├── serve.py                        # 로컬 실행
-    └── k8s/ · Dockerfile
+    ├── deploy/nginx/ · k8s/ · Dockerfile
+    └── serve.py                        # 로컬 실행
 ```
 
 ---
@@ -96,7 +161,10 @@ GPUAU/
 
 ### 1. 준비
 
-- Python 3.11 이상, Java 17, Node.js(FE 테스트용), Docker, PostgreSQL
+- Python 3.12 (cost-agent는 3.11 이상), [uv](https://docs.astral.sh/uv/)(권장)
+- Java 17
+- Node.js 20.19 이상
+- Docker (로컬 PostgreSQL)
 
 ### 2. 저장소 받기
 
@@ -107,12 +175,43 @@ git clone https://github.com/GPUAU/BE.git
 git clone https://github.com/GPUAU/FE.git
 ```
 
-### 3. 원가 검토 에이전트 (AI/cost-agent)
+### 3. 로컬 포트 한눈에 보기
+
+| 서비스 | 주소 | 비고 |
+|---|---|---|
+| PostgreSQL | `127.0.0.1:5435` | `AI/docker-compose.yml`, DB `gpu_erd` |
+| BE (Spring) | `http://127.0.0.1:8080` | `SERVER_PORT`로 변경, Swagger `/swagger-ui/index.html` |
+| cost-agent | `http://127.0.0.1:8000` | API 문서 `/docs` |
+| query-agent | `http://127.0.0.1:8001` | cost-agent와 겹치지 않게 `--port 8001` |
+| FE Vue 개발 서버 | `http://127.0.0.1:5173/app/` | `/api/v1` → BE 프록시 |
+| FE 기존 화면 | `http://127.0.0.1:18091/` | `serve.py` |
+
+### 4. DB
+
+```bash
+cd AI
+docker compose up -d
+```
+
+빈 DB에는 collector로 스키마를 만들거나(`python -m gpu_collector.erd init`) 팀 공용 덤프를 복원한다. 자세한 방법은 [collector README](https://github.com/GPUAU/AI/tree/main/collector)를 따른다.
+
+### 5. BE
+
+```bash
+cd BE
+export DATABASE_URL=jdbc:postgresql://127.0.0.1:5435/gpu_erd
+export DATABASE_USER=postgres
+export DATABASE_PASSWORD=postgres
+./gradlew bootRun
+```
+
+### 6. 원가 검토 에이전트 (AI/cost-agent)
 
 ```bash
 cd AI/cost-agent
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,ocr]"
+cp .env.example .env
 ```
 
 `.env` (값은 커밋하지 않는다):
@@ -128,34 +227,40 @@ LANGSMITH_TRACING=false           # 켜도 가린 데이터만 추적
 ```
 
 ```bash
-uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-### 4. BE
+### 7. 가격 질의 에이전트 (AI/query-agent)
 
 ```bash
-cd BE
-./gradlew bootRun --args='--spring.profiles.active=local'
+cd AI/query-agent
+cp .env.example .env              # OPENAI_API_KEY, OPENAI_MODEL, EMBEDDING_MODEL, QUERY_DATABASE_URL
+uv sync --extra dev
+uv run python -m app.template_admin init
+uv run uvicorn app.main:create_app --factory --port 8001
 ```
 
-### 5. FE
+### 8. FE
 
 ```bash
+# Vue 앱
+cd FE/web && npm ci
+GPU_SPRING_BASE_URL=http://127.0.0.1:8080 npm run dev
+
+# 기존 화면 (다른 터미널)
 cd FE
-GPU_SPRING_BASE_URL=http://127.0.0.1:8080 python3 serve.py
+GPU_SPRING_BASE_URL=http://127.0.0.1:8080 GPU_COST_AGENT_BASE_URL=http://127.0.0.1:8000 GPU_LEGACY_BASE_URL='' python3 serve.py
 ```
 
-### 6. 평가와 테스트 (AI/cost-agent)
+### 9. 평가와 테스트 (AI/cost-agent)
 
 ```bash
 python -m pytest                          # 단위 테스트
 python scripts/verify_bundles.py          # 부서 묶음 A·B 채점
 python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
-python scripts/scorecard.py --self-test   # 평가셋 21개, 규칙만 + 채점기 검증
-python scripts/scorecard.py --llm         # 평가셋 21개, LLM 사용 (가린 사본만 전송)
 ```
 
-채점할 때마다 `eval-records/<시각>_<커밋>_<모드>/`에 `results.json`·`scorecard.md`가 남고, 누적 결과는 `eval-records/history.csv`에 쌓인다.
+평가셋 21개 채점(`scripts/scorecard.py`)은 아직 `main`에 병합 전이다. 병합 후에는 `--self-test`(규칙만 + 채점기 검증)와 `--llm`(가린 사본만 전송) 모드로 돌리고, 결과가 `eval-records/`에 쌓인다.
 
 ---
 
@@ -172,6 +277,8 @@ python scripts/scorecard.py --llm         # 평가셋 21개, LLM 사용 (가린 
 ---
 
 ## 평가셋과 자동 채점
+
+> 평가셋 생성·채점 스크립트(`samples-eval/`, `scripts/make_eval_sets.py`, `scripts/scorecard.py`)는 아직 `main`에 병합 전이다.
 
 ### 평가셋 21개 (`samples-eval/`, `scripts/make_eval_sets.py`)
 
@@ -223,6 +330,39 @@ python scripts/scorecard.py --llm         # 평가셋 21개, LLM 사용 (가린 
 
 ## 팀 구성
 
-| 역할 | 담당 | 주요 업무 |
-|---|---|---|
+| <img src="https://github.com/asdasd571.png" width="100"> | <img src="https://github.com/a40427216-tech.png" width="100"> | <img src="https://github.com/zinzin1011.png" width="100"> | <img src="https://github.com/jcpark360.png" width="100"> | <img src="https://github.com/JDalGi.png" width="100"> |
+|:---:|:---:|:---:|:---:|:---:|
+| **김낙근** | **김진형** | **박세진** | **박종찬** | **정문기** |
+| [@asdasd571](https://github.com/asdasd571) | [@a40427216-tech](https://github.com/a40427216-tech) | [@zinzin1011](https://github.com/zinzin1011) | [@jcpark360](https://github.com/jcpark360) | [@JDalGi](https://github.com/JDalGi) |
+| 인프라 | 프론트엔드 | PM | 백엔드 · AI | 데이터 · AI |
 
+| 이름 | 역할 | 주요 업무 |
+|---|---|---|
+| 김낙근 | 인프라 | 개발·배포 환경 구축 및 서비스 운영 환경 관리 |
+| 김진형 | 프론트엔드 | 가격 비교 대시보드 및 Agent 질의 화면 구현 |
+| 박세진 | PM | 요구사항 정리, 프로젝트 일정 및 진행 상황 관리 |
+| 박종찬 | 백엔드 · AI | 가격 조회 API 및 질의 Agent 구현 |
+| 정문기 | 데이터 · AI | GPU 가격 수집·정제·환산 및 데이터 정확도 검증 |
+
+---
+
+## 협업 방식
+
+- **브랜치**: `develop`에서 기능 브랜치(`feature/<기능>#<이슈번호>`, `feat/`·`fix/`·`docs/`·`chore/`)를 만들고 PR로 병합한다. `develop` → `main` 병합 시 배포된다.
+- **이슈**: `<이모지> [유형] 제목` (FEAT, FIX, BUG, REFACTOR, SETTING, DEPLOY, DOCS)
+- **PR**: 본문에 변경 내용과 검증 결과를 적는다. PR마다 CI(테스트·빌드)가 돈다.
+- **비밀값**: 저장소에는 `.env.example`(이름만) 커밋, 실제 값은 로컬 `.env`와 Kubernetes Secret으로만 다룬다.
+- **코드 스타일**: BE는 Google Java Style(`./gradlew googleJavaFormat`).
+
+---
+
+## 문서 모음
+
+| 문서 | 위치 |
+|---|---|
+| ERD 기준 문서 | [`AI/docs/erd.md`](https://github.com/GPUAU/AI/blob/main/docs/erd.md) |
+| 수집 원천·이용 조건 | [`AI/docs/collection-sources.md`](https://github.com/GPUAU/AI/blob/main/docs/collection-sources.md) |
+| query-agent 설계·평가 | [`AI/docs/query-agent-architecture.md`](https://github.com/GPUAU/AI/blob/main/docs/query-agent-architecture.md), [`query-agent-evaluation.md`](https://github.com/GPUAU/AI/blob/main/docs/query-agent-evaluation.md) |
+| cost-agent 설계·실행 | [`AI/cost-agent/README.md`](https://github.com/GPUAU/AI/blob/main/cost-agent/README.md) |
+| BE API 상세 | [`BE/README.md`](https://github.com/GPUAU/BE#api-상세) |
+| 화면 명세·Vue 이전 계획 | [`FE/ui-spec/`](https://github.com/GPUAU/FE/tree/main/ui-spec), [`FE/docs/VUE_MIGRATION.md`](https://github.com/GPUAU/FE/blob/main/docs/VUE_MIGRATION.md) |
