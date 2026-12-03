@@ -1,16 +1,31 @@
-# GPU 사업 원가 검토 및 프라이싱 에이전트 플랫폼 (GPUAU)
+<div align="center">
 
-![Java](https://img.shields.io/badge/Java_17-007396?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.3-6DB33F?logo=springboot&logoColor=white)
-![Python](https://img.shields.io/badge/Python_3.11+-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langchain&logoColor=white)
-![Vue](https://img.shields.io/badge/Vue_3-4FC08D?logo=vuedotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![Airflow](https://img.shields.io/badge/Airflow-017CEE?logo=apacheairflow&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/EKS-326CE5?logo=kubernetes&logoColor=white)
+<h1>GPUAU</h1>
 
-## 서비스 개요
+<p><b>글로벌 GPU 시장가격 자동 수집·비교 대시보드와 가격 질의·원가 검토 에이전트</b></p>
+
+<p>
+<a href="https://github.com/GPUAU/FE">FE</a> &nbsp;|&nbsp;
+<a href="https://github.com/GPUAU/BE">BE</a> &nbsp;|&nbsp;
+<a href="https://github.com/GPUAU/AI">AI</a>
+</p>
+
+</div>
+
+<br/>
+
+---
+
+## ✍ 프로젝트 개요
+
+- **프로젝트명**: GPUAU (GPU 사업 원가 검토 및 프라이싱 에이전트 플랫폼)
+- **프로젝트 형태**: 기업 연계 프로젝트 (SKT AI Factory 사업기획)
+- **목표**: 글로벌 GPU 클라우드 가격을 자동으로 모아 같은 기준으로 비교하고, 근거가 붙은 답으로 판매가 검토를 돕는다
+- **주요 사용자**: 사업기획 담당자, 프라이싱 담당자, 원가 검토 담당자
+
+---
+
+## 💡 서비스 개요
 
 GPU 판매 가격을 정하려면 글로벌 사업자들이 같은 GPU를 얼마에 파는지 알아야 한다. 지금은 담당자가 사업자 가격 페이지를 하나씩 열어 손으로 조사한다. GPUAU는 이 조사를 자동으로 하고, 같은 기준으로 맞춘 가격을 대시보드와 질의 에이전트로 보여 준다. 여기에 우리 쪽 원가를 더해 제안가가 시장에서 어디쯤인지까지 확인하게 한다.
 
@@ -45,7 +60,7 @@ GPU 판매 가격을 정하려면 글로벌 사업자들이 같은 GPU를 얼마
 | **원가 문서 검토를 덜어 준다** | 청구서 한 장만 올려도 원가 기준표가 채워지고, 틀린 값은 확인 카드로 보인다 | 평가셋 21개: 정상 문서 칸 정확도 100%, 오류 탐지 12/13, 헛경보 0 |
 | **내부 데이터가 밖으로 새지 않는다** | 외부 LLM에는 거래처명·금액을 가린 사본만 보낸다. 가격 질의 에이전트는 내부 원가 질문을 막는다 | 마스킹 누출 0 |
 
-AI가 틀리는 경우도 있다. 조용한 오류 1건(분기 청구서를 연간으로 오판), SQL 질문 응답 약 19~21초, "원가 얘기 말고 시장가로…" 같은 질문의 민감어 오탐이 남아 있다. 자세한 내용은 [평가](#평가셋과-자동-채점)와 [알려진 문제](#알려진-문제와-한계)를 참고한다.
+AI가 틀리는 경우도 있다. 조용한 오류 1건(분기 청구서를 연간으로 오판), SQL 질문 응답 약 19~21초, "원가 얘기 말고 시장가로…" 같은 질문의 민감어 오탐이 남아 있다. 자세한 내용은 [평가](#-평가셋과-자동-채점)와 [알려진 문제](#-알려진-문제와-한계)를 참고한다.
 
 ### 정답 가격표 검증
 
@@ -57,34 +72,7 @@ AI가 틀리는 경우도 있다. 조용한 오류 1건(분기 청구서를 연�
 
 ---
 
-## Summary
-
-**GPUAU**는 데이터센터 GPU 서비스의 원가 산정과 시간당 목표 판매가 검토를 지원하는 사내 B2B 플랫폼이다. 구매·인프라운영·시설운영·재무회계·관리회계·영업·자금·사업기획 8개 부서가 제출한 PDF·엑셀 문서를 읽어 원가 기준표를 채우고, 부서 간 수치 충돌과 원가 왜곡(1회성 비용의 월 비용화, 분기·월 혼동, 부가세 포함 등)을 찾아 담당자에게 묻는다. 확정된 값은 BE의 단일 원가 공식으로 계산해 시간당 원가와 목표 판매가를 내고, 결재용 검토 보고서를 만든다.
-
-이 판단에 필요한 **시장 기준**도 함께 제공한다. AWS·Azure·Oracle·Nebius 등 7개 사업자의 GPU 공개 가격을 매일 수집해 출처와 함께 쌓고, 조건이 같은 가격끼리 비교하는 대시보드와 자연어로 가격을 묻는 질의 에이전트(Pricing Copilot)를 만들었다. 원가·후보 판매가·IRR·몬테카를로 시뮬레이션으로 제안가가 시장에서 어디쯤인지 확인할 수 있다.
-
-핵심 설계 원칙은 **"AI가 틀리지 않는다"가 아니라 "틀릴 때는 반드시 사람에게 보인다"** 이다. 주 지표는 **조용한 오류(silent error) 0건**이다. 원가가 1% 넘게 틀렸는데 경고나 확인 요청 없이 통과하면 조용한 오류로 센다. 이를 위해 규칙 기반 교차 확인, 해석 확인 카드, 외부 LLM 전송 전 민감정보 마스킹, 보고서 출력 전 자동 검증을 묶었다.
-
-- **저장소**: [`GPUAU/AI`](https://github.com/GPUAU/AI) (원가 검토 에이전트·질의 에이전트·가격 수집) · [`GPUAU/BE`](https://github.com/GPUAU/BE) (원가 공식·시장 데이터·환율 API) · [`GPUAU/FE`](https://github.com/GPUAU/FE) (가격 비교·원가 검토 화면)
-- **입력 문서**: 8개 부서 문서 묶음 (장비 견적, GPU 구성·공급 용량, 월 시설비, 감가상각, 사내비, 가동률, 환율, 목표 마진). 청구서 한 장만 올려도 된다
-- **산출물**: 원가 기준표(칸마다 출처 문서·쪽·행), 오류·충돌 확인 카드, 시간당 원가·목표 판매가(KRW/USD), 결재용 검토 보고서(HTML·PDF·엑셀)
-- **현재 평가 결과**: 평가셋 21개 기준 정상 문서 칸 정확도 100%, 오류 탐지 12/13, 헛경보 0, 마스킹 누출 0. 조용한 오류 1건(분기 청구서를 연간으로 오판)을 찾아 수정 대상으로 등록 — 자세한 내용은 [평가](#평가셋과-자동-채점) 참고
-
----
-
-## 프로젝트 목적
-
-GPU 클라우드·데이터센터 사업의 원가 검토에서는 견적서, 시설비 청구서, 감가상각 가정, 가동률 계획, 환율 기준을 담당자가 손으로 모으고 맞춰 봐야 한다. 이 자료는 여러 부서가 서로 다른 양식으로 낸다. 이 과정에서 같은 위험이 되풀이된다.
-
-1. **총액은 맞는데 원가가 틀리는 오류**: 1회성 설치비를 매월 비용으로 넣거나 분기 청구서를 월 청구서로 읽으면, 청구서 총액은 맞아도 연간 원가가 0.55~3배까지 어긋난다
-2. **부서 간 수치 불일치**: 구매팀 견적의 장비 수량·취득비가 인프라·재무팀 문서와 다르거나, 표와 본문 설명이 다르다
-3. **보안 제약**: 거래처명·계약 금액 같은 내부 원가 데이터를 외부 LLM에 그대로 보낼 수 없다
-
-이 프로젝트는 문서에서 원가 값을 뽑아 기준표를 채우고 애매하거나 충돌하는 값은 담당자의 확인을 거치게 하며 외부 LLM에는 가린 사본만 보낸다. 이렇게 해서 안전하고 다시 확인할 수 있는 원가 검토 흐름을 만든다.
-
----
-
-## 주요 기능
+## 📌 주요 기능
 
 | 기능 | 설명 | 담당 저장소 |
 |---|---|---|
@@ -98,7 +86,92 @@ GPU 클라우드·데이터센터 사업의 원가 검토에서는 견적서, �
 
 ---
 
-## 시스템 아키텍처
+## 🧑‍💻 팀원 소개
+
+<table>
+<tr>
+<td align="center" width="20%">
+<a href="https://github.com/asdasd571"><img src="https://github.com/asdasd571.png" width="120" alt="김낙근"/></a><br/>
+<b>김낙근</b><br/>
+<a href="https://github.com/asdasd571">@asdasd571</a><br/>
+<b>인프라</b><br/>
+<sub>개발·배포 환경 구축 및<br/>서비스 운영 환경 관리</sub>
+</td>
+<td align="center" width="20%">
+<a href="https://github.com/a40427216-tech"><img src="https://github.com/a40427216-tech.png" width="120" alt="김진형"/></a><br/>
+<b>김진형</b><br/>
+<a href="https://github.com/a40427216-tech">@a40427216-tech</a><br/>
+<b>프론트엔드</b><br/>
+<sub>가격 비교 대시보드 및<br/>Agent 질의 화면 구현</sub>
+</td>
+<td align="center" width="20%">
+<a href="https://github.com/zinzin1011"><img src="https://github.com/zinzin1011.png" width="120" alt="박세진"/></a><br/>
+<b>박세진</b><br/>
+<a href="https://github.com/zinzin1011">@zinzin1011</a><br/>
+<b>PM</b><br/>
+<sub>요구사항 정리,<br/>일정·진행 상황 관리</sub>
+</td>
+<td align="center" width="20%">
+<a href="https://github.com/jcpark360"><img src="https://github.com/jcpark360.png" width="120" alt="박종찬"/></a><br/>
+<b>박종찬</b><br/>
+<a href="https://github.com/jcpark360">@jcpark360</a><br/>
+<b>백엔드 · AI</b><br/>
+<sub>가격 조회 API 및<br/>질의 Agent 구현</sub>
+</td>
+<td align="center" width="20%">
+<a href="https://github.com/JDalGi"><img src="https://github.com/JDalGi.png" width="120" alt="정문기"/></a><br/>
+<b>정문기</b><br/>
+<a href="https://github.com/JDalGi">@JDalGi</a><br/>
+<b>데이터 · AI</b><br/>
+<sub>GPU 가격 수집·정제·환산 및<br/>데이터 정확도 검증</sub>
+</td>
+</tr>
+</table>
+
+> 사진이나 아이디를 누르면 팀원의 GitHub로 이동합니다.
+
+---
+
+## ⚙ 기술 스택
+
+<table>
+<thead><tr><th>분류</th><th>기술 스택</th></tr></thead>
+<tbody>
+<tr><td>프론트엔드</td><td>
+<img src="https://img.shields.io/badge/Vue_3-4FC08D?style=flat&logo=vuedotjs&logoColor=white"/>
+<img src="https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white"/>
+<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black"/>
+<img src="https://img.shields.io/badge/Chart.js-FF6384?style=flat&logo=chartdotjs&logoColor=white"/>
+</td></tr>
+<tr><td>백엔드</td><td>
+<img src="https://img.shields.io/badge/Java_17-007396?style=flat&logo=openjdk&logoColor=white"/>
+<img src="https://img.shields.io/badge/Spring_Boot_3.3-6DB33F?style=flat&logo=springboot&logoColor=white"/>
+<img src="https://img.shields.io/badge/Gradle-02303A?style=flat&logo=gradle&logoColor=white"/>
+</td></tr>
+<tr><td>AI</td><td>
+<img src="https://img.shields.io/badge/Python_3.11+-3776AB?style=flat&logo=python&logoColor=white"/>
+<img src="https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white"/>
+<img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=flat&logo=langchain&logoColor=white"/>
+<img src="https://img.shields.io/badge/MCP-000000?style=flat"/>
+</td></tr>
+<tr><td>데이터</td><td>
+<img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white"/>
+<img src="https://img.shields.io/badge/pgvector-4169E1?style=flat"/>
+<img src="https://img.shields.io/badge/Airflow-017CEE?style=flat&logo=apacheairflow&logoColor=white"/>
+</td></tr>
+<tr><td>인프라</td><td>
+<img src="https://img.shields.io/badge/AWS_EKS-FF9900?style=flat&logo=amazonaws&logoColor=white"/>
+<img src="https://img.shields.io/badge/Amazon_RDS-527FFF?style=flat&logo=amazonrds&logoColor=white"/>
+<img src="https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white"/>
+<img src="https://img.shields.io/badge/Nginx-009639?style=flat&logo=nginx&logoColor=white"/>
+<img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat&logo=githubactions&logoColor=white"/>
+</td></tr>
+</tbody>
+</table>
+
+---
+
+## 🏗 시스템 아키텍처
 
 ```mermaid
 flowchart LR
@@ -136,7 +209,34 @@ flowchart LR
 
 ---
 
-## 구성
+## 🧭 설계 원칙과 산출물
+
+**GPUAU**는 데이터센터 GPU 서비스의 원가 산정과 시간당 목표 판매가 검토를 지원하는 사내 B2B 플랫폼이다. 구매·인프라운영·시설운영·재무회계·관리회계·영업·자금·사업기획 8개 부서가 제출한 PDF·엑셀 문서를 읽어 원가 기준표를 채우고, 부서 간 수치 충돌과 원가 왜곡(1회성 비용의 월 비용화, 분기·월 혼동, 부가세 포함 등)을 찾아 담당자에게 묻는다. 확정된 값은 BE의 단일 원가 공식으로 계산해 시간당 원가와 목표 판매가를 내고, 결재용 검토 보고서를 만든다.
+
+이 판단에 필요한 **시장 기준**도 함께 제공한다. AWS·Azure·Oracle·Nebius 등 7개 사업자의 GPU 공개 가격을 매일 수집해 출처와 함께 쌓고, 조건이 같은 가격끼리 비교하는 대시보드와 자연어로 가격을 묻는 질의 에이전트(Pricing Copilot)를 만들었다. 원가·후보 판매가·IRR·몬테카를로 시뮬레이션으로 제안가가 시장에서 어디쯤인지 확인할 수 있다.
+
+핵심 설계 원칙은 **"AI가 틀리지 않는다"가 아니라 "틀릴 때는 반드시 사람에게 보인다"** 이다. 주 지표는 **조용한 오류(silent error) 0건**이다. 원가가 1% 넘게 틀렸는데 경고나 확인 요청 없이 통과하면 조용한 오류로 센다. 이를 위해 규칙 기반 교차 확인, 해석 확인 카드, 외부 LLM 전송 전 민감정보 마스킹, 보고서 출력 전 자동 검증을 묶었다.
+
+- **저장소**: [`GPUAU/AI`](https://github.com/GPUAU/AI) (원가 검토 에이전트·질의 에이전트·가격 수집) · [`GPUAU/BE`](https://github.com/GPUAU/BE) (원가 공식·시장 데이터·환율 API) · [`GPUAU/FE`](https://github.com/GPUAU/FE) (가격 비교·원가 검토 화면)
+- **입력 문서**: 8개 부서 문서 묶음 (장비 견적, GPU 구성·공급 용량, 월 시설비, 감가상각, 사내비, 가동률, 환율, 목표 마진). 청구서 한 장만 올려도 된다
+- **산출물**: 원가 기준표(칸마다 출처 문서·쪽·행), 오류·충돌 확인 카드, 시간당 원가·목표 판매가(KRW/USD), 결재용 검토 보고서(HTML·PDF·엑셀)
+- **현재 평가 결과**: 평가셋 21개 기준 정상 문서 칸 정확도 100%, 오류 탐지 12/13, 헛경보 0, 마스킹 누출 0. 조용한 오류 1건(분기 청구서를 연간으로 오판)을 찾아 수정 대상으로 등록 — 자세한 내용은 [평가](#-평가셋과-자동-채점) 참고
+
+---
+
+## 🎯 원가 검토가 필요한 이유
+
+GPU 클라우드·데이터센터 사업의 원가 검토에서는 견적서, 시설비 청구서, 감가상각 가정, 가동률 계획, 환율 기준을 담당자가 손으로 모으고 맞춰 봐야 한다. 이 자료는 여러 부서가 서로 다른 양식으로 낸다. 이 과정에서 같은 위험이 되풀이된다.
+
+1. **총액은 맞는데 원가가 틀리는 오류**: 1회성 설치비를 매월 비용으로 넣거나 분기 청구서를 월 청구서로 읽으면, 청구서 총액은 맞아도 연간 원가가 0.55~3배까지 어긋난다
+2. **부서 간 수치 불일치**: 구매팀 견적의 장비 수량·취득비가 인프라·재무팀 문서와 다르거나, 표와 본문 설명이 다르다
+3. **보안 제약**: 거래처명·계약 금액 같은 내부 원가 데이터를 외부 LLM에 그대로 보낼 수 없다
+
+이 프로젝트는 문서에서 원가 값을 뽑아 기준표를 채우고 애매하거나 충돌하는 값은 담당자의 확인을 거치게 하며 외부 LLM에는 가린 사본만 보낸다. 이렇게 해서 안전하고 다시 확인할 수 있는 원가 검토 흐름을 만든다.
+
+---
+
+## 🧩 구성
 
 | 구분 | 저장소 | 역할 | 기술 |
 |---|---|---|---|
@@ -162,7 +262,7 @@ flowchart LR
 
 ---
 
-## 파일 구조 (주요 부분)
+## 📂 파일 구조
 
 각 저장소의 README에 폴더·파일별 상세 구조가 있다.
 
@@ -204,7 +304,7 @@ GPUAU/
 
 ---
 
-## 실행
+## ▶ 실행
 
 ### 1. 준비
 
@@ -311,7 +411,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 처리 흐름
+## 🔄 처리 흐름
 
 1. **문서 읽기**: 엑셀·CSV는 바로, PDF는 pdfplumber로 읽고 글자가 없거나 깨진 쪽만 서버 안 OCR(RapidOCR)로 읽는다. 스캔본이 많으면 백그라운드 작업으로 돌리고 진행률을 보여 준다.
 2. **문서 종류 판별 → 값 뽑기**: 견적서·청구서·부서 명세·검산안을 가르고, 규칙으로 기준표 칸을 먼저 찾는다. 못 찾은 칸만 가린 사본으로 LLM에 "몇 번째 줄 몇 번째 칸인지"를 묻는다. 값은 LLM이 말하지 않고 코드가 원본 칸에서 읽는다.
@@ -323,7 +423,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 평가셋과 자동 채점
+## 📊 평가셋과 자동 채점
 
 > 평가셋 생성·채점 스크립트(`samples-eval/`, `scripts/make_eval_sets.py`, `scripts/scorecard.py`)는 아직 `main`에 병합 전이다.
 
@@ -353,7 +453,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 알려진 문제와 한계
+## ⚠ 알려진 문제와 한계
 
 1. **분기 청구서를 연간으로 오판 (조용한 오류)**: 분기 청구서 본문에 "연간"이라는 말이 있으면 청구서 전체를 연간 청구로 읽어, 시설비가 ¼로 들어가고 시간당 원가가 약 18% 낮게 나온다. 해석 카드는 "×4로 연간화했다"고 표시하지만 실제로는 적용되지 않는다. → 청구 개월 수를 우선하고 연간화 전후 비율을 검사하도록 수정 예정
 2. **처음 보는 양식에서 LLM 효과가 작음**: "5년"처럼 단위가 붙은 값 줄과 가동률 계산에 쓰는 유료 시간 입력이 LLM 칸 찾기에 전달되지 않는다. → 전달 범위를 넓힌 뒤 규칙 대비 재채점
@@ -364,7 +464,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 활용 관점 (프라이싱·사업기획)
+## 💼 활용 관점 (프라이싱·사업기획)
 
 에이전트는 검토 누락을 막고 검산을 자동화하는 역할을 맡는다. 원가 결재를 완전히 자동화하지는 않는다.
 
@@ -375,25 +475,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 팀 구성
-
-| <img src="https://github.com/asdasd571.png" width="100"> | <img src="https://github.com/a40427216-tech.png" width="100"> | <img src="https://github.com/zinzin1011.png" width="100"> | <img src="https://github.com/jcpark360.png" width="100"> | <img src="https://github.com/JDalGi.png" width="100"> |
-|:---:|:---:|:---:|:---:|:---:|
-| **김낙근** | **김진형** | **박세진** | **박종찬** | **정문기** |
-| [@asdasd571](https://github.com/asdasd571) | [@a40427216-tech](https://github.com/a40427216-tech) | [@zinzin1011](https://github.com/zinzin1011) | [@jcpark360](https://github.com/jcpark360) | [@JDalGi](https://github.com/JDalGi) |
-| 인프라 | 프론트엔드 | PM | 백엔드 · AI | 데이터 · AI |
-
-| 이름 | 역할 | 주요 업무 |
-|---|---|---|
-| 김낙근 | 인프라 | 개발·배포 환경 구축 및 서비스 운영 환경 관리 |
-| 김진형 | 프론트엔드 | 가격 비교 대시보드 및 Agent 질의 화면 구현 |
-| 박세진 | PM | 요구사항 정리, 프로젝트 일정 및 진행 상황 관리 |
-| 박종찬 | 백엔드 · AI | 가격 조회 API 및 질의 Agent 구현 |
-| 정문기 | 데이터 · AI | GPU 가격 수집·정제·환산 및 데이터 정확도 검증 |
-
----
-
-## 협업 방식
+## 🤝 협업 방식
 
 - **브랜치**: `develop`에서 기능 브랜치(`feature/<기능>#<이슈번호>`, `feat/`·`fix/`·`docs/`·`chore/`)를 만들고 PR로 병합한다. `develop` → `main` 병합 시 배포된다.
 - **이슈**: `<이모지> [유형] 제목` (FEAT, FIX, BUG, REFACTOR, SETTING, DEPLOY, DOCS)
@@ -403,7 +485,7 @@ python scripts/score_detailed_samples.py  # 청구서 줄 분류·연간 원가
 
 ---
 
-## 문서 모음
+## 📚 문서 모음
 
 | 문서 | 위치 |
 |---|---|
