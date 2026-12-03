@@ -174,7 +174,7 @@ AI가 틀리는 경우도 있다. 조용한 오류 1건(분기 청구서를 연�
 
 ## 🏗 시스템 아키텍처
 
-<img width="3040" height="1975" alt="GPU_전체_시스템_아키텍처_v7_AWS" src="https://github.com/user-attachments/assets/1cf49387-380d-46ca-86f9-5409003069c9" />
+<img width="3760" height="2444" alt="gpu-dashboard-architecture-v2" src="https://github.com/user-attachments/assets/b93c7629-a52a-4e53-bdb1-f86afa3f5337" />
 
 
 - 모든 서비스는 컨테이너 이미지로 만들어 AWS EKS(`u1-3` 네임스페이스)에 배포한다. `main`에 머지하면 GitHub Actions가 ECR에 이미지를 올리고 매니페스트를 적용한다.
